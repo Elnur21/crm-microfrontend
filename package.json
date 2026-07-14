@@ -1,0 +1,13 @@
+{
+  "name": "crm-micro-frontend",
+  "private": true,
+  "version": "0.0.1",
+  "scripts": {
+    "install:all": "cd customers && npm install && cd ../deals && npm install && cd ../dashboard && npm install && cd ../shell && npm install",
+    "build:remotes": "cd customers && npm run build && cd ../deals && npm run build && cd ../dashboard && npm run build",
+    "dev": "npm run build:remotes && concurrently -n customers,deals,dashboard,shell -c blue,green,yellow,magenta \"cd customers && npm run preview\" \"cd deals && npm run preview\" \"cd dashboard && npm run preview\" \"cd shell && npm run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
