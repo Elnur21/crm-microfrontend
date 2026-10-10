@@ -11,14 +11,16 @@ export default defineConfig({
       exposes: {
         './CustomersApp': './src/CustomersApp.jsx',
       },
-      shared: ['react', 'react-dom'],
+      shared: {
+        react: { requiredVersion: '^18.3.1' },
+        'react-dom': { requiredVersion: '^18.3.1' },
+      },
     }),
   ],
   build: {
     target: 'esnext',
     assetsDir: '',
     modulePreload: false,
-    minify: false,
     cssCodeSplit: false,
   },
   server: {
