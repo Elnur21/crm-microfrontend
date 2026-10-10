@@ -1,0 +1,21 @@
+{
+  "name": "@crm/core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared data layer, design tokens and UI primitives for the CRM micro-frontends",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./ui.css": "./src/ui.css"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.9"
+  }
+}
