@@ -1,13 +1,32 @@
 {
   "name": "crm-micro-frontend",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "shell",
+    "customers",
+    "deals",
+    "dashboard",
+    "reports"
+  ],
   "scripts": {
-    "install:all": "cd customers && npm install && cd ../deals && npm install && cd ../dashboard && npm install && cd ../shell && npm install",
-    "build:remotes": "cd customers && npm run build && cd ../deals && npm run build && cd ../dashboard && npm run build",
-    "dev": "npm run build:remotes && concurrently -n customers,deals,dashboard,shell -c blue,green,yellow,magenta \"cd customers && npm run preview\" \"cd deals && npm run preview\" \"cd dashboard && npm run preview\" \"cd shell && npm run dev\""
+    "dev": "concurrently -n customers,deals,dashboard,reports,shell -c blue,green,yellow,cyan,magenta \"npm run start -w customers\" \"npm run start -w deals\" \"npm run start -w dashboard\" \"npm run start -w reports\" \"npm run dev -w shell\"",
+    "build": "npm run build --workspaces --if-present",
+    "build:remotes": "npm run build -w customers -w deals -w dashboard -w reports",
+    "preview": "concurrently -n customers,deals,dashboard,reports,shell \"npm run preview -w customers\" \"npm run preview -w deals\" \"npm run preview -w dashboard\" \"npm run preview -w reports\" \"npm run preview -w shell\"",
+    "test": "npm run test -w @crm/core",
+    "lint": "eslint .",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@eslint/js": "^9.13.0",
+    "@playwright/test": "^1.48.2",
+    "concurrently": "^8.2.2",
+    "eslint": "^9.13.0",
+    "eslint-plugin-react": "^7.37.2",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "globals": "^15.11.0"
   }
 }
