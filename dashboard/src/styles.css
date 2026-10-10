@@ -1,142 +1,135 @@
-:root {
-  --color-bg: #f7f8fa;
-  --color-surface: #ffffff;
-  --color-border: #e2e5ea;
-  --color-text: #1f2430;
-  --color-text-muted: #6b7280;
-  --color-primary: #3b5bfd;
-  --color-primary-dark: #2a44d1;
-  --color-danger: #d1364a;
-  --radius: 8px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 16px;
-  --space-4: 24px;
-  --font-sans: -apple-system, 'Segoe UI', system-ui, sans-serif;
-}
+/* Dashboard remote — app-specific styles (prefix: db-). Base UI + tokens come from @crm/core/ui.css. */
 
-[data-theme='dark'] {
-  --color-bg: #14161c;
-  --color-surface: #1c1f27;
-  --color-border: #2a2e3a;
-  --color-text: #e6e8ee;
-  --color-text-muted: #9aa1b1;
-  --color-primary: #6d87ff;
-  --color-primary-dark: #8fa2ff;
-  --color-danger: #f0576a;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-}
-
-h1, h2, h3 {
-  margin: 0 0 var(--space-3);
-}
-
-.card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-}
-
-.stat-grid {
+.db-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.stat-card {
-  padding: var(--space-3);
-}
-
-.stat-label {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.stat-value {
-  font-size: 26px;
-  font-weight: 700;
-  margin: var(--space-1) 0;
-}
-
-.stat-delta {
-  font-size: 12px;
-  color: #1a8a4c;
-}
-
-.dashboard-columns {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
-.panel {
+.db-panel {
   padding: var(--space-3);
+  min-width: 0;
 }
 
-.stage-bar-row {
-  display: grid;
-  grid-template-columns: 90px 1fr 24px;
-  align-items: center;
+.db-panel-wide {
+  grid-column: 1 / -1;
+}
+
+.db-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  font-size: 13px;
+  margin-bottom: var(--space-3);
 }
 
-.stage-bar-label {
-  color: var(--color-text-muted);
+.db-panel-header h3 {
+  margin: 0;
+  font-size: 15px;
 }
 
-.stage-bar-track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-bg);
-  overflow: hidden;
+@media (max-width: 900px) {
+  .db-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-.stage-bar-fill {
-  height: 100%;
-  background: var(--color-primary);
-  border-radius: 999px;
-}
+/* Lists */
 
-.stage-bar-count {
-  text-align: right;
-  font-weight: 600;
-}
-
-.activity-list {
+.db-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 13px;
 }
 
-.activity-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-2) 0;
+.db-list > li {
   border-bottom: 1px solid var(--color-border);
 }
 
-.activity-list li:last-child {
+.db-list > li:last-child {
   border-bottom: none;
 }
 
-.activity-time {
-  font-size: 11px;
+.db-task {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: 10px 0;
+  font-size: 14px;
+}
+
+.db-task input {
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+.db-task-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.db-deal {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 10px 6px;
+  margin: 0 -6px;
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.db-deal:hover {
+  background: var(--color-bg);
+}
+
+.db-deal-main,
+.db-deal-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.db-deal-side {
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.db-deal-title {
+  font-weight: 500;
+}
+
+.db-activity li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.db-activity-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.db-activity-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  background: var(--color-surface-2);
   color: var(--color-text-muted);
 }
