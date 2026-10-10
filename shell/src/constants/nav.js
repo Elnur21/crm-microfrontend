@@ -1,6 +1,6 @@
+import { REMOTES } from '../remotes/registry'
+
 export const NAV_ITEMS = [
-  { key: 'dashboard', label: 'Dashboard', path: '/dashboard', icon: '▦' },
-  { key: 'customers', label: 'Customers', path: '/customers', icon: '☺' },
-  { key: 'deals', label: 'Deals', path: '/deals', icon: '◈' },
+  ...REMOTES.map(({ name, label, path, icon }) => ({ key: name, label, path, icon })),
   { key: 'settings', label: 'Settings', path: '/settings', icon: '⚙' },
 ]
