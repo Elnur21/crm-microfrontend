@@ -1,96 +1,214 @@
+import '@crm/core/ui.css'
+import './styles.css'
 import { useMemo, useState } from 'react'
-import { DEALS, STAGES, STAGE_BADGE_CLASS } from './constants/deals'
+import {
+  DAY_MS,
+  OPEN_STAGES,
+  OWNERS,
+  PageHeader,
+  Segmented,
+  StatCard,
+  STAGE_KEYS,
+  STAGE_PROBABILITY,
+  downloadCSV,
+  formatCurrency,
+  formatPercent,
+  isoDay,
+  pipelineValue,
+  useCustomerMap,
+  useCustomers,
+  useDeals,
+  useDebounced,
+  usePersistentState,
+  weightedPipeline,
+  winRate,
+  wonRevenue,
+} from '@crm/core'
+import DealBoard from './components/DealBoard'
+import DealTable from './components/DealTable'
+import DealModal from './components/DealModal'
 
-export default function DealsApp() {
-  const [deals, setDeals] = useState(DEALS)
-  const [stageFilter, setStageFilter] = useState('All')
-  const [sortDesc, setSortDesc] = useState(true)
+const noop = () => {}
 
-  function advanceStage(id) {
-    setDeals((prev) =>
-      prev.map((d) => {
-        if (d.id !== id) return d
-        const next = STAGES[Math.min(STAGES.indexOf(d.stage) + 1, STAGES.length - 1)]
-        return { ...d, stage: next }
-      }),
-    )
-  }
+export default function DealsApp({ navigate = noop, query = {}, setQuery = noop }) {
+  const deals = useDeals()
+  const customers = useCustomers()
+  const customerMap = useCustomerMap()
 
-  function removeDeal(id) {
-    setDeals((prev) => prev.filter((d) => d.id !== id))
-  }
+  const [view, setView] = usePersistentState('deals:view', 'board')
+  const [hideClosed, setHideClosed] = usePersistentState('deals:hideClosed', false)
+  const [search, setSearch] = useState('')
+  const [customerFilter, setCustomerFilter] = useState('')
+  const [ownerFilter, setOwnerFilter] = useState('')
+  const debouncedSearch = useDebounced(search)
+  // Stage filter lives in the URL so other apps can deep-link (e.g. /deals?stage=Won).
+  const stageFilter = STAGE_KEYS.includes(query.stage) ? query.stage : ""
+  const keepQuery = stageFilter ? { stage: stageFilter } : {}
+  const setStageFilter = (stage) => setQuery({ ...query, stage })
+
+  const sortedCustomers = useMemo(
+    () => [...customers].sort((a, b) => a.name.localeCompare(b.name)),
+    [customers],
+  )
 
   const filtered = useMemo(() => {
-    const list = deals.filter((d) => stageFilter === 'All' || d.stage === stageFilter)
-    return [...list].sort((a, b) => (sortDesc ? b.value - a.value : a.value - b.value))
-  }, [deals, stageFilter, sortDesc])
+    const q = debouncedSearch.trim().toLowerCase()
+    return deals.filter((d) => {
+      if (stageFilter && d.stage !== stageFilter) return false
+      if (hideClosed && !stageFilter && !OPEN_STAGES.includes(d.stage)) return false
+      if (customerFilter && d.customerId !== customerFilter) return false
+      if (ownerFilter && d.owner !== ownerFilter) return false
+      if (q) {
+        const customerName = customerMap[d.customerId]?.name ?? ''
+        if (!d.title.toLowerCase().includes(q) && !customerName.toLowerCase().includes(q)) return false
+      }
+      return true
+    })
+  }, [deals, stageFilter, hideClosed, customerFilter, ownerFilter, debouncedSearch, customerMap])
 
-  const total = deals.reduce((sum, d) => sum + d.value, 0)
+  const kpis = useMemo(() => {
+    const now = new Date()
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime()
+    return {
+      pipeline: pipelineValue(deals),
+      weighted: weightedPipeline(deals),
+      wonMonth: wonRevenue(deals, monthStart),
+      winRate90: winRate(deals, Date.now() - 90 * DAY_MS),
+    }
+  }, [deals])
+
+  const owners = useMemo(
+    () => [...new Set([...OWNERS, ...deals.map((d) => d.owner).filter(Boolean)])],
+    [deals],
+  )
+
+  const editing = query.id ? deals.find((d) => d.id === query.id) : null
+  const creating = query.new === '1'
+  const closeModal = () => setQuery(keepQuery)
+
+  function exportCSV() {
+    downloadCSV(`deals-${isoDay()}.csv`, filtered, [
+      { key: 'title', label: 'Deal' },
+      { key: 'customer', label: 'Customer', value: (d) => customerMap[d.customerId]?.name ?? '' },
+      { key: 'value', label: 'Value' },
+      { key: 'stage', label: 'Stage' },
+      { key: 'probability', label: 'Probability', value: (d) => STAGE_PROBABILITY[d.stage] },
+      { key: 'expectedClose', label: 'Expected close' },
+      { key: 'owner', label: 'Owner' },
+      { key: 'createdAt', label: 'Created' },
+      { key: 'closedAt', label: 'Closed' },
+    ])
+  }
+
+  const filtersActive = search || stageFilter || customerFilter || ownerFilter || hideClosed
 
   return (
-    <div>
-      <h2>Deals</h2>
-      <p>Pipeline total: ${total.toLocaleString()}</p>
+    <div className="dl-root">
+      <PageHeader
+        title="Deals"
+        subtitle={`${filtered.length} of ${deals.length} deals`}
+        actions={
+          <>
+            <Segmented
+              label="View"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'board', label: 'Board' },
+                { value: 'table', label: 'Table' },
+              ]}
+            />
+            <button className="btn" onClick={exportCSV} disabled={filtered.length === 0}>
+              Export CSV
+            </button>
+            <button className="btn btn-primary" onClick={() => setQuery({ ...keepQuery, new: '1' })}>
+              New deal
+            </button>
+          </>
+        }
+      />
+
+      <div className="ui-stat-grid">
+        <StatCard label="Open pipeline" value={formatCurrency(kpis.pipeline)} hint="Qualified → Negotiation" />
+        <StatCard label="Weighted forecast" value={formatCurrency(kpis.weighted)} hint="Value × stage probability" />
+        <StatCard label="Won this month" value={formatCurrency(kpis.wonMonth)} tone="good" hint="Closed-won since the 1st" />
+        <StatCard label="Win rate (90d)" value={formatPercent(kpis.winRate90)} hint="Won ÷ closed, last 90 days" />
+      </div>
 
       <div className="toolbar">
-        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
-          <option value="All">All stages</option>
-          {STAGES.map((s) => (
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search deals or customers…"
+          aria-label="Search deals"
+        />
+        <select value={stageFilter} onChange={(e) => setStageFilter(e.target.value)} aria-label="Filter by stage">
+          <option value="">All stages</option>
+          {STAGE_KEYS.map((s) => (
             <option key={s} value={s}>{s}</option>
           ))}
         </select>
-        <button className="btn" onClick={() => setSortDesc((v) => !v)}>
-          Sort by value {sortDesc ? '↓' : '↑'}
-        </button>
-      </div>
-
-      <div className="card">
-        {filtered.length === 0 ? (
-          <div className="empty-state">No deals match your filters.</div>
-        ) : (
-          <table>
-            <thead>
-              <tr>
-                <th>Deal</th>
-                <th>Value</th>
-                <th>Stage</th>
-                <th>Progress</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((d) => {
-                const progress = ((STAGES.indexOf(d.stage) + 1) / STAGES.length) * 100
-                const isDone = d.stage === 'Won' || d.stage === 'Lost'
-                return (
-                  <tr key={d.id}>
-                    <td>{d.title}</td>
-                    <td>${d.value.toLocaleString()}</td>
-                    <td>
-                      <span className={STAGE_BADGE_CLASS[d.stage]}>{d.stage}</span>
-                    </td>
-                    <td>
-                      <div className="progress-track">
-                        <div className="progress-fill" style={{ width: `${progress}%` }} />
-                      </div>
-                    </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>
-                      {!isDone && (
-                        <button className="btn" onClick={() => advanceStage(d.id)}>
-                          Advance
-                        </button>
-                      )}
-                      <button className="btn btn-danger" onClick={() => removeDeal(d.id)} style={{ marginLeft: 6 }}>
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <select value={customerFilter} onChange={(e) => setCustomerFilter(e.target.value)} aria-label="Filter by customer">
+          <option value="">All customers</option>
+          {sortedCustomers.map((c) => (
+            <option key={c.id} value={c.id}>{c.name}</option>
+          ))}
+        </select>
+        <select value={ownerFilter} onChange={(e) => setOwnerFilter(e.target.value)} aria-label="Filter by owner">
+          <option value="">All owners</option>
+          {owners.map((o) => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+        <label className="dl-checkbox">
+          <input type="checkbox" checked={hideClosed} onChange={(e) => setHideClosed(e.target.checked)} />
+          Hide closed
+        </label>
+        {filtersActive && (
+          <button
+            className="btn-link"
+            onClick={() => {
+              setSearch('')
+              setQuery({})
+              setCustomerFilter('')
+              setOwnerFilter('')
+              setHideClosed(false)
+            }}
+          >
+            Clear filters
+          </button>
         )}
       </div>
+
+      {view === 'board' ? (
+        <DealBoard
+          deals={filtered}
+          customerMap={customerMap}
+          hideClosed={hideClosed && !stageFilter}
+          onOpen={(id) => setQuery({ ...keepQuery, id })}
+        />
+      ) : (
+        <DealTable
+          deals={filtered}
+          customerMap={customerMap}
+          onOpen={(id) => setQuery({ ...keepQuery, id })}
+          navigate={navigate}
+          onCreate={() => setQuery({ ...keepQuery, new: '1' })}
+        />
+      )}
+
+      {(creating || editing) && (
+        <DealModal
+          key={editing?.id ?? 'new'}
+          deal={editing}
+          defaultCustomerId={query.customerId}
+          customers={sortedCustomers}
+          owners={owners}
+          navigate={navigate}
+          onClose={closeModal}
+        />
+      )}
     </div>
   )
 }
